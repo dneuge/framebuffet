@@ -16,6 +16,7 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 typedef struct {
     mtx_t mutex;
@@ -518,4 +519,8 @@ static const fbsource_module_t crop_module = {
     .has_update = crop_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(crop, "Crop", FBMODULE_LICENSE_MIT, crop_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    crop, "Crop", FBMODULE_LICENSE_MIT, crop_module,
+    "de.energiequant.framebuffet.crop",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

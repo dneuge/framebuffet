@@ -78,6 +78,17 @@ static const framebuffet_config_version_t supported_max_framebuffet_config_versi
     .minor = 0
 };
 
+static void* zmalloc(size_t size) {
+    void *out = malloc(size);
+    if (!out) {
+        return NULL;
+    }
+
+    memset(out, 0, size);
+
+    return out;
+}
+
 static char* copy_string(char *s) {
     if (!s) {
         return NULL;
@@ -334,6 +345,10 @@ static void free_if_set(char **x) {
 static void free_module_info_contents(fbsource_module_info_t *info) {
     free_if_set(&info->name);
     free_if_set(&info->license);
+    free_if_set(&info->implementation_id);
+    free_if_set(&info->version);
+    free_if_set(&info->distro);
+    free_if_set(&info->build_info);
 }
 
 fberror_t framebuffet_destroy(framebuffet_t *framebuffet, int *num_sources_destroyed) {
@@ -747,8 +762,12 @@ static fberror_t copy_module_info(framebuffet_t *framebuffet, fbsource_module_in
         return FBERROR_UNSPECIFIC;
     }
 
-    if (out->name || out->license) {
-        FBLOG_WARN("copy_module_info refusing to overwrite existing module info: name=%p, license=%p", out->name, out->license);
+    if (out->name || out->license || out->implementation_id || out->version || out->distro || out->build_info) {
+        FBLOG_WARN(
+            "copy_module_info refusing to overwrite existing module info: "
+            "name=%p, license=%p, implementation_id=%p, version=%p, distro=%p, build_info=%p",
+            out->name, out->license, out->implementation_id, out->version, out->distro, out->build_info
+        );
         return FBERROR_UNSPECIFIC;
     }
 
@@ -771,9 +790,49 @@ static fberror_t copy_module_info(framebuffet_t *framebuffet, fbsource_module_in
         goto error;
     }
 
+    if (src->implementation_id) {
+        out->implementation_id = copy_string(src->implementation_id);
+        if (!out->implementation_id) {
+            FBLOG_WARN("copy_module_info failed to copy module implementation ID");
+            out_err = FBERROR_MEMORY_ALLOCATION;
+            goto error;
+        }
+    }
+
+    if (src->version) {
+        out->version = copy_string(src->version);
+        if (!out->version) {
+            FBLOG_WARN("copy_module_info failed to copy module version");
+            out_err = FBERROR_MEMORY_ALLOCATION;
+            goto error;
+        }
+    }
+
+    if (src->distro) {
+        out->distro = copy_string(src->distro);
+        if (!out->distro) {
+            FBLOG_WARN("copy_module_info failed to copy module distro");
+            out_err = FBERROR_MEMORY_ALLOCATION;
+            goto error;
+        }
+    }
+
+    if (src->build_info) {
+        out->build_info = copy_string(src->build_info);
+        if (!out->build_info) {
+            FBLOG_WARN("copy_module_info failed to copy module build info");
+            out_err = FBERROR_MEMORY_ALLOCATION;
+            goto error;
+        }
+    }
+
     goto end;
 
 error:
+    if (out_err == FBERROR_NONE) {
+        out_err = FBERROR_UNSPECIFIC;
+    }
+
     free_module_info_contents(out);
 
 end:
@@ -836,7 +895,7 @@ fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_modul
         return FBERROR_DESTRUCTION_PENDING;
     }
     
-    fbsource_module_registration_t *registration = malloc(sizeof(fbsource_module_registration_t));
+    fbsource_module_registration_t *registration = zmalloc(sizeof(fbsource_module_registration_t));
     if (registration == NULL) {
         mtx_unlock(&framebuffet->mutex);
         return FBERROR_MEMORY_ALLOCATION;

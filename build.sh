@@ -11,6 +11,13 @@ function die {
     exit 1
 }
 
+echo "=== Maintaining build info ==="
+FRAMEBUFFET_KEEP_BUILDINFO="$(./maintain-build-info.sh $@ || die "failed to build info file maintenance")"
+export FRAMEBUFFET_KEEP_BUILDINFO
+echo
+echo "Cached FRAMEBUFFET_KEEP_BUILDINFO: ${FRAMEBUFFET_KEEP_BUILDINFO}"
+echo
+
 echo "=== Building framework ==="
 cd "${script_dir}/framework"
 ./build.sh $@ || die "Building framework failed"

@@ -21,6 +21,8 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
+
 
 #define FBSOURCE_CAPX11_XDAMAGE_EXPECTED_MAJOR 1
 #define FBSOURCE_CAPX11_XDAMAGE_EXPECTED_MINOR 1
@@ -1799,4 +1801,8 @@ static const fbsource_module_t capture_x11_module = {
     .has_update = capture_x11_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(capture_x11, "CaptureX11", FBMODULE_LICENSE_MIT, capture_x11_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    capture_x11, "CaptureX11", FBMODULE_LICENSE_MIT, capture_x11_module,
+    "de.energiequant.framebuffet.capture_x11",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

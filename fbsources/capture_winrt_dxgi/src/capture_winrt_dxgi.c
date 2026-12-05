@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 #include "capture_winrt_dxgi.h"
 
@@ -887,4 +888,8 @@ static const fbsource_module_t capture_winrt_dxgi_module = {
     .has_update = capture_winrt_dxgi_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(capture_winrt_dxgi, "CaptureWinRTDXGI", FBMODULE_LICENSE_MIT, capture_winrt_dxgi_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    capture_winrt_dxgi, "CaptureWinRTDXGI", FBMODULE_LICENSE_MIT, capture_winrt_dxgi_module,
+    "de.energiequant.framebuffet.capture_winrt_dxgi",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

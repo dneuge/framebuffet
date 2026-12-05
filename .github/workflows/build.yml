@@ -14,6 +14,10 @@ on:
         required: true
       ci_ref:
         description: 'CI system reference'
+      framebuffet_build_id:
+        description: 'build ID (pipeline/job) to bake into binary as FRAMEBUFFET_BUILD_ID'
+      framebuffet_version:
+        description: 'version to bake into binary as FRAMEBUFFET_VERSION'
       restore_cache:
         description: 'Is this run allowed to load cached files?'
         type: boolean
@@ -25,6 +29,9 @@ on:
 jobs:
   build:
     runs-on: ${{ github.event.inputs.build_runner }}
+    env:
+      FRAMEBUFFET_BUILD_ID: ${{ github.event.inputs.framebuffet_build_id }}
+      FRAMEBUFFET_VERSION: ${{ github.event.inputs.framebuffet_version }}
     steps:
       - name: inputs-echo
         shell: bash
@@ -34,6 +41,8 @@ jobs:
           echo 'build_target=${{ github.event.inputs.build_target }}'
           echo 'commit_ref=${{ github.event.inputs.commit_ref }}'
           echo 'ci_ref=${{ github.event.inputs.ci_ref }}'
+          echo 'framebuffet_build_id=${{ github.event.inputs.framebuffet_build_id }}'
+          echo 'framebuffet_version=${{ github.event.inputs.framebuffet_version }}'
           echo 'restore_cache=${{ github.event.inputs.restore_cache }}'
           echo 'save_cache=${{ github.event.inputs.save_cache }}'
           echo '#### JOB PARAMETERS - END'

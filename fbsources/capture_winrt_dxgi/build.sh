@@ -16,7 +16,9 @@ function die {
     exit 1
 }
 
-source ../../_build_target.sh || die "Failed to include build target script"
+"${root_dir}/maintain-build-info.sh" $@ >/dev/null || die "Failed to maintain build info"
+
+source "${root_dir}/_build_target.sh" || die "Failed to include build target script"
 
 if [[ "${BUILD_TARGET}" != "windows" ]]; then
     echo "Capturing from WinRT/DXGI is only relevant for Windows targets; skipping build"

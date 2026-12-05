@@ -188,6 +188,26 @@ if [[ "${CMAKE_TOOLCHAIN_FILE}" != "" ]]; then
 	CMAKE_TOOLCHAIN_FILE=$(realpath "${CMAKE_TOOLCHAIN_FILE}")
 fi
 
+# build information
+if [[ "${FRAMEBUFFET_BUILD_REF:-}" != "" ]]; then
+  echo "!! Build version reference has been overridden to: ${FRAMEBUFFET_BUILD_REF}"
+elif [[ ! -d "${root_dir}/.git" ]]; then
+  echo "!! Building without git repository, build version reference will be missing"
+else
+  FRAMEBUFFET_BUILD_REF="$(git -C "${root_dir}" rev-parse HEAD)"
+
+  tag="$(git -C "${root_dir}" describe --tags --exact-match 2>/dev/null || echo -n)"
+  if [[ "$tag" != "" ]]; then
+    FRAMEBUFFET_BUILD_REF="${tag}@${FRAMEBUFFET_BUILD_REF}"
+  fi
+
+  if [[ "$(git -C "${root_dir}" status --porcelain)" != "" ]]; then
+    FRAMEBUFFET_BUILD_REF="${FRAMEBUFFET_BUILD_REF}(modified)"
+  fi
+
+  export FRAMEBUFFET_BUILD_REF
+fi
+
 echo
 echo "Build target: ${BUILD_TARGET}"
 if [[ "${CMAKE_TOOLCHAIN_FILE}" != "" ]]; then

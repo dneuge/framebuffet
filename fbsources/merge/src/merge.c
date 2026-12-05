@@ -17,6 +17,7 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 /* Use fixed buffers as we need to keep a copy of the latest state around anyways,
    so we don't actually need to alternate between buffers. */
@@ -1463,4 +1464,8 @@ static const fbsource_module_t merge_module = {
     .has_update = merge_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(merge, "Merge", FBMODULE_LICENSE_MIT, merge_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    merge, "Merge", FBMODULE_LICENSE_MIT, merge_module,
+    "de.energiequant.framebuffet.merge",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

@@ -312,7 +312,7 @@ typedef fberror_t (*fbsource_copy_latest_frame_f)(void *data, void *destination,
  */
 typedef bool (*fbsource_has_update_f)(void *data, int buffer_id, fbsource_token_t last_token);
 
-#define FRAMEBUFFET_MODULE_API_VERSION 1
+#define FRAMEBUFFET_MODULE_API_VERSION 2
 
 typedef struct {
     // functions to be implemented by modules
@@ -333,6 +333,14 @@ typedef struct {
     char *name;
     /// indicates the license for this module; purely informational at the moment
     char *license;
+    /// globally unique implementation ID (recommended: reverse web domain); purely informational, not used as reference
+    char *implementation_id;
+    /// module version; purely informational
+    char *version;
+    /// who built the module; purely informational
+    char *distro;
+    /// module build identification string; purely informational
+    char *build_info;
 } fbsource_module_info_t;
 
 typedef struct {
@@ -343,29 +351,45 @@ typedef struct {
 
 typedef fbsource_module_t (*fbsource_init_f)(void);
 
-#define FBSOURCE_MODULE_DESCRIPTOR(descriptorid, modulename, modulelicense, moduleops) ; \
+#define FBSOURCE_MODULE_DESCRIPTOR(descriptorid, modulename, modulelicense, moduleops, implementationid, moduleversion, moduledistro, modulebuildinfo) ; \
     static const char _fbsource_module_name__##descriptorid[]=modulename;     \
     static const char _fbsource_module_license__##descriptorid[]=modulelicense; \
+    static const char _fbsource_module_implementation_id__##descriptorid[]=implementationid; \
+    static const char _fbsource_module_version__##descriptorid[]=moduleversion; \
+    static const char _fbsource_module_distro__##descriptorid[]=moduledistro; \
+    static const char _fbsource_module_build_info__##descriptorid[]=modulebuildinfo; \
     FBLINK_EXPORT const char _fbsource_module_descriptor_symbol[]="_fbsource_module_descriptor__"#descriptorid; \
     FBLINK_EXPORT const fbsource_module_descriptor_t _fbsource_module_descriptor__##descriptorid = { \
         .api_version = FRAMEBUFFET_MODULE_API_VERSION,                                         \
         .ops = moduleops,                                                                      \
         .info.name = (char*) _fbsource_module_name__##descriptorid,                            \
-        .info.license = (char*) _fbsource_module_license__##descriptorid                       \
+        .info.license = (char*) _fbsource_module_license__##descriptorid,                      \
+        .info.implementation_id = (char*) _fbsource_module_implementation_id__##descriptorid,  \
+        .info.version = (char*) _fbsource_module_version__##descriptorid,                      \
+        .info.distro = (char*) _fbsource_module_distro__##descriptorid,                        \
+        .info.build_info = (char*) _fbsource_module_build_info__##descriptorid                 \
     };
 
 #ifdef FBSOURCE_BUILD_STATIC_MODULE
 /* modules that should be statically linked must omit _fbsource_module_descriptor_symbol,
    else linking more than one module together will break */
 #undef FBSOURCE_MODULE_DESCRIPTOR
-#define FBSOURCE_MODULE_DESCRIPTOR(descriptorid, modulename, modulelicense, moduleops) ; \
+#define FBSOURCE_MODULE_DESCRIPTOR(descriptorid, modulename, modulelicense, moduleops, implementationid, moduleversion, moduledistro, modulebuildinfo) ; \
     static const char _fbsource_module_name__##descriptorid[]=modulename;     \
     static const char _fbsource_module_license__##descriptorid[]=modulelicense; \
+    static const char _fbsource_module_implementation_id__##descriptorid[]=implementationid; \
+    static const char _fbsource_module_version__##descriptorid[]=moduleversion; \
+    static const char _fbsource_module_distro__##descriptorid[]=moduledistro; \
+    static const char _fbsource_module_build_info__##descriptorid[]=modulebuildinfo; \
     const fbsource_module_descriptor_t _fbsource_module_descriptor__##descriptorid = { \
         .api_version = FRAMEBUFFET_MODULE_API_VERSION,                                         \
         .ops = moduleops,                                                                      \
         .info.name = (char*) _fbsource_module_name__##descriptorid,                            \
-        .info.license = (char*) _fbsource_module_license__##descriptorid                       \
+        .info.license = (char*) _fbsource_module_license__##descriptorid,                      \
+        .info.implementation_id = (char*) _fbsource_module_implementation_id__##descriptorid,  \
+        .info.version = (char*) _fbsource_module_version__##descriptorid,                      \
+        .info.distro = (char*) _fbsource_module_distro__##descriptorid,                        \
+        .info.build_info = (char*) _fbsource_module_build_info__##descriptorid                 \
     };
 #endif
 

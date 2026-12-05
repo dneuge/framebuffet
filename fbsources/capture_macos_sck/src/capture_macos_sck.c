@@ -10,6 +10,7 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 #include "utils.h"
 
@@ -793,4 +794,8 @@ static const fbsource_module_t capture_macos_sck_module = {
     .has_update = capture_macos_sck_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(capture_macos_sck, "CaptureMacOSSCK", FBMODULE_LICENSE_MIT, capture_macos_sck_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    capture_macos_sck, "CaptureMacOSSCK", FBMODULE_LICENSE_MIT, capture_macos_sck_module,
+    "de.energiequant.framebuffet.capture_macos_sck",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

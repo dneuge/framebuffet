@@ -16,6 +16,7 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 typedef struct {
     mtx_t mutex;
@@ -351,4 +352,8 @@ static const fbsource_module_t dummy_module = {
     .has_update = dummy_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(dummy, "Dummy", FBMODULE_LICENSE_MIT, dummy_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    dummy, "Dummy", FBMODULE_LICENSE_MIT, dummy_module,
+    "de.energiequant.framebuffet.dummy",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

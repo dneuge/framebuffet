@@ -142,7 +142,7 @@ Some modules require external dependencies which can be downloaded and built (co
 #### Old Clang incompatibility
 
 Clang before version 17 cannot be used to build source modules as it does not regard constant function references as compile-time constants.
-Compilation will abort with the following error which appears to have been a compiler bug which is fixed in Clang 17 and later:
+Compilation will abort with an error, similar as shown below (deprecated API 1), which appears to have been a compiler bug which is fixed in Clang 17 and later:
 
 ```
 error: initializer element is not a compile-time constant
@@ -162,6 +162,50 @@ Frame Buffet relies on C11 Threads. Unfortunately, as of late 2025, some environ
 - MinGW currently does not have the bindings necessary to access C11 Thread support in Windows (e.g. for cross-compilation from Linux). By default, a wrapper extracted from [Mesa](https://mesa3d.org) is used instead.
 
 The wrappers included with Frame Buffet may cause issues when integrating the library into projects that also rely on C11 Threads but use different wrappers. It may be necessary to unify all modules to use a single common wrapper implementation instead when encountering ambiguous symbol references/confusion of wrapper implementations. This also means that, although generally supported, compilation with **MinGW is not recommended** to avoid compatibility issues and overly complex build setups.
+
+
+### Traceability / Build Information
+
+Framework and source modules persist information about their origin and build details for the purpose of making compiled artifacts traceable for debugging. Downstream projects can request that information at runtime and e.g. log version information on startup. The main project persists the required information via [`maintain-build-info.sh`](maintain-build-info.sh), controllable through environment variables:
+
+| Variable | Default | Purpose |
+|---|---|--|
+| `FRAMEBUFFET_VERSION` | `dev` | indicates the FrameBuffet release version being built |
+| `FRAMEBUFFET_DISTRO` | *empty* | identifying the (downstream) project the build was performed for; recommended to be set |
+| `FRAMEBUFFET_BUILD_ID` | *empty* | unique build identification, e.g. CI run number; recommended to be set if available |
+| `FRAMEBUFFET_BUILD_REF` | *Git revision, tag, modification status* | source code revision, if checked out from Git |
+
+Additional information being persisted:
+
+- target platform (e.g. `linux`) and type of build system (e.g. `std` or `vs`) used
+- time of build (ISO8601)
+
+The result can be seen in `support/meta/_framebuffet_buildinfo.h` after running any `build.sh` script or directly invoking [`maintain-build-info.sh`](maintain-build-info.sh).
+
+Unless provided manually, no personally identifiable information is being stored this way, nor does this information usually give hints about the system being used to perform a build. Note that more sensitive information may however get persisted by your compiler/linker, outside this project's governance. Therefore, it is highly recommended to use a dedicated build environment (e.g. a CI service) to compile artifacts that may get distributed or published to other entities.
+
+#### Handling modified copies / merged trees
+
+When integrating Frame Buffet to another project, you may need to patch some of its files. Doing so on a Git checkout will result in an unclean directory state, which in turn flags the standard "build ref" info as modified. Another situation may arise from using an exported checkout that is no longer using the original Git repository. This may lead to either no revisions being indicated (if the Frame Buffet root directory is not a separate Git repository) or indicated revisions not being publicly relatable if e.g. merged to a private branch/fork.
+
+One solution is to set `FRAMEBUFFET_BUILD_REF` and `FRAMEBUFFET_VERSION` manually.
+
+Alternatively, you may want to run [`maintain-build-info.sh`](maintain-build-info.sh) ahead of time while still on the (unmodified) Git repository and persist the stdout value to environment variable `FRAMEBUFFET_KEEP_BUILDINFO`. Doing so will use the cached information unless the file hash changes (a mismatch will abort the build instead).
+
+#### Custom/out-of-tree modules
+
+Source modules are registered using the `FBSOURCE_MODULE_DESCRIPTOR` macro. In addition to the module name, license and operations table it also accepts additional information for traceability:
+
+- `implementationid` is recommended to be set to a globally unique identifier for your implementation. The most practical way is to use an Internet domain in reverse notation, such as `com.mycompany.projectA.moduleName` or `com.github.username.reponame`, similar to package name conventions, e.g. in Java. \
+  The idea is to enable identification of forks of a module using this ID: While the module is still only identified by name (not this ID) within Frame Buffet, dynamically swappable modules have a better chance of being correctly identified through this extra ID.
+- `moduleversion` can be set to a release version identifier of your choice
+- `moduledistro` is recommended to be set to correlate the module to the downstream project building it. While this may not seem useful for project-specific statically linked modules, it offers an additional layer to identify builds of the same `implementationid` performed by different vendors, helping to also scope build IDs etc. \
+  For example, core modules shipping with Frame Buffet itself identify with `FRAMEBUFFET_DISTRO`, allowing to differentiate between e.g. the `merge` module having been built by different downstream projects, even if exchanged between projects.
+- `modulebuildinfo` can be filled with whatever additional information you may want to provide to uniquely identify the specific build, such as source code revision, target platform, build time or CI run. This is where Frame Buffet core modules persist most of their information.
+
+All of these extra variables are required by the macro but optional at runtime. If you don't want to include such information, despite these recommendations, you can just set them to empty strings.
+
+For compatibility, all module identification strings should be provided in 7-bit ASCII and are recommended not to exceed a maximum length of 255 characters.
 
 ### Build scripts
 

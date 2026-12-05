@@ -44,6 +44,7 @@
 
 #include "../../../framework/src/framebuffet.h"
 #include "../../../framework/src/fbutil.h"
+#include "_framebuffet_buildinfo.h"
 
 #define VNC_DEFAULT_PORT 5900
 #define VNC_DEFAULT_CONNECT_TIMEOUT_SECONDS 5
@@ -845,4 +846,8 @@ static const fbsource_module_t fblibvnc_module = {
     .has_update = fblibvnc_has_update
 };
 
-FBSOURCE_MODULE_DESCRIPTOR(fblibvnc, "LibVNC", FBMODULE_LICENSE_GPL2, fblibvnc_module)
+FBSOURCE_MODULE_DESCRIPTOR(
+    fblibvnc, "LibVNC", FBMODULE_LICENSE_GPL2, fblibvnc_module,
+    "de.energiequant.framebuffet.libvnc",
+    FRAMEBUFFET_VERSION, FRAMEBUFFET_DISTRO, FRAMEBUFFET_BUILD_COMBINED_INFO
+)

@@ -21,5 +21,6 @@ lib/*
 !lib/*.patch.disabled
 !_framebuffet_*.conf
 release
+support/meta/_framebuffet_buildinfo.h
 
 user.cfg
