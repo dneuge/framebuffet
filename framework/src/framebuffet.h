@@ -327,11 +327,18 @@ typedef struct {
     fbsource_has_update_f has_update;
 } fbsource_module_t;
 
+
+typedef struct {
+    /// used for references, must be unique within framework instance
+    char *name;
+    /// indicates the license for this module; purely informational at the moment
+    char *license;
+} fbsource_module_info_t;
+
 typedef struct {
     uint8_t api_version;
-    char *name;
-    char *license;
     fbsource_module_t ops;
+    fbsource_module_info_t info;
 } fbsource_module_descriptor_t;
 
 typedef fbsource_module_t (*fbsource_init_f)(void);
@@ -341,10 +348,10 @@ typedef fbsource_module_t (*fbsource_init_f)(void);
     static const char _fbsource_module_license__##descriptorid[]=modulelicense; \
     FBLINK_EXPORT const char _fbsource_module_descriptor_symbol[]="_fbsource_module_descriptor__"#descriptorid; \
     FBLINK_EXPORT const fbsource_module_descriptor_t _fbsource_module_descriptor__##descriptorid = { \
-        .api_version = FRAMEBUFFET_MODULE_API_VERSION,                  \
-        .name = (char*) _fbsource_module_name__##descriptorid,          \
-        .license = (char*) _fbsource_module_license__##descriptorid,    \
-        .ops = moduleops                                                \
+        .api_version = FRAMEBUFFET_MODULE_API_VERSION,                                         \
+        .ops = moduleops,                                                                      \
+        .info.name = (char*) _fbsource_module_name__##descriptorid,                            \
+        .info.license = (char*) _fbsource_module_license__##descriptorid                       \
     };
 
 #ifdef FBSOURCE_BUILD_STATIC_MODULE
@@ -355,18 +362,20 @@ typedef fbsource_module_t (*fbsource_init_f)(void);
     static const char _fbsource_module_name__##descriptorid[]=modulename;     \
     static const char _fbsource_module_license__##descriptorid[]=modulelicense; \
     const fbsource_module_descriptor_t _fbsource_module_descriptor__##descriptorid = { \
-        .api_version = FRAMEBUFFET_MODULE_API_VERSION,                  \
-        .name = (char*) _fbsource_module_name__##descriptorid,          \
-        .license = (char*) _fbsource_module_license__##descriptorid,    \
-        .ops = moduleops                                                \
+        .api_version = FRAMEBUFFET_MODULE_API_VERSION,                                         \
+        .ops = moduleops,                                                                      \
+        .info.name = (char*) _fbsource_module_name__##descriptorid,                            \
+        .info.license = (char*) _fbsource_module_license__##descriptorid                       \
     };
 #endif
 
 typedef struct {
     // all fields are copies
-    fbsource_module_t *module;
-    char *name;
-    char *license;
+
+    /// references to all module functions
+    fbsource_module_t *ops;
+
+    fbsource_module_info_t info;
 } fbsource_module_registration_t;
 
 typedef struct {
