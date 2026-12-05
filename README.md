@@ -35,7 +35,7 @@ The following modules are included with the current version of Frame Buffet:
   * [`capture_winrt_dxgi`](fbsources/capture_winrt_dxgi) implements screen capture on Windows via DirectX (WinRT/DXGI)
   * [`capture_x11`](fbsources/capture_x11) implements screen capture on Linux for X11
 
-An additional screen capture module for the macOS® operating system is expected to be added H2/2026. A screen capture module for Wayland will eventually become necessary as well but has lower priority as [the X11 module](fbsources/capture_x11) can be used (with some reliability issues) in the mean-time.
+An additional screen capture module for the macOS operating system is expected to be added H2/2026. A screen capture module for Wayland will eventually become necessary as well but has lower priority as [the X11 module](fbsources/capture_x11) can be used (with some reliability issues) in the mean-time.
 
 ### Framework integration
 
@@ -119,7 +119,7 @@ For another project I needed a way to merge a frame buffer image from several so
 
 ## How to build
 
-Builds are supported on Linux, the macOS® operating system and Windows (only using Visual Studio on CLI with Git bash, see below), with cross-compilation support from Linux for Windows using MinGW.
+Builds are supported on Linux, the macOS operating system and Windows (only using Visual Studio on CLI with Git bash, see below), with cross-compilation support from Linux for Windows using MinGW.
 
 Environment variables `CC` (to select a C compiler) and `CPP_COMPILER` (to select a C++ compiler) are honored and can be used to override automated compiler selection. If not set, Linux builds will be compiled using Clang or GCC, if Clang is unavailable. When targeting Windows, MinGW will be used when compiling on Linux.
 
@@ -135,7 +135,7 @@ A recommended [`Dockerfile`](container/build-ubuntu22.04) based on Ubuntu 22.04 
 
 Compilation with Clang (17 or later) is recommended but GCC and MinGW (to target Windows) should work as well. Note that the compiler and its environment may have an impact on licensing terms when distributing binaries. Proper licensing is the sole responsibility of developers using this library in their projects; this project cannot (and will not) give any advice in that regard.
 
-The macOS® operating system can only be targeted using the Xcode® development suite on a genuine Mac® computer. Cross-compilation support from other platforms will not be supported and shall not be discussed unless officially approved by Apple Inc.
+The macOS operating system can only be targeted using the Xcode development suite on a genuine Mac computer. Cross-compilation support from other platforms will not be supported and shall not be discussed unless officially approved by Apple Inc.
 
 Some modules require external dependencies which can be downloaded and built (confined to the project) automatically as described below. Linux modules also require X11 dependencies to be globally available on the build environment.
 
@@ -158,7 +158,7 @@ note: expanded from macro 'FBSOURCE_MODULE_DESCRIPTOR'
 Frame Buffet relies on C11 Threads. Unfortunately, as of late 2025, some environments still do not support those, so wrappers are used if necessary:
 
 - C11 Threads are natively supported (no wrapper required) when targeting Linux (either with GCC or Clang) or when using a recent Visual Studio to target Windows 10 or later.
-- The macOS® operating system only supports POSIX Threads without wrapping C11 Threads on its own, so a [wrapper](https://github.com/dneuge/c11-threads-compat-for-macos-operating-system) included within this project is being used to supplement the missing translations.
+- The macOS operating system only supports POSIX Threads without wrapping C11 Threads on its own, so a [wrapper](https://github.com/dneuge/c11-threads-compat-for-macos-operating-system) included within this project is being used to supplement the missing translations.
 - MinGW currently does not have the bindings necessary to access C11 Thread support in Windows (e.g. for cross-compilation from Linux). By default, a wrapper extracted from [Mesa](https://mesa3d.org) is used instead.
 
 The wrappers included with Frame Buffet may cause issues when integrating the library into projects that also rely on C11 Threads but use different wrappers. It may be necessary to unify all modules to use a single common wrapper implementation instead when encountering ambiguous symbol references/confusion of wrapper implementations. This also means that, although generally supported, compilation with **MinGW is not recommended** to avoid compatibility issues and overly complex build setups.

@@ -106,8 +106,8 @@ This should not be an issue when implementing source modules unless they exchang
 
 When compiled with Visual Studio, all symbols that should be exported must be flagged, unless *all* should be exported in which case CMake's `SET(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS On)` helps to a certain degree (VS appears to still not export symbols imported from other libraries/earlier compiled artifacts). [`framebuffet.h`](framework/src/framebuffet.h) defines a macro `FBLINK_EXPORT` which can be put in front of symbols to be exported.
 
-## compatibility with the macOS® operating system
+## compatibility with the macOS operating system
 
 ### dynamically linking source modules with the framework
 
-Source modules need framework symbols but should not actually try to import the framework on their own, instead they are to be loaded into a runtime environment where the framework already exists and that existing "instance" should be used. This is usually achieved by simply leaving those symbols "undefined" when linking. When using the Xcode® development suite for compilation, linker flag `-undefined dynamic_lookup` must be set to disable the default sanity check for complete symbol availability.
+Source modules need framework symbols but should not actually try to import the framework on their own, instead they are to be loaded into a runtime environment where the framework already exists and that existing "instance" should be used. This is usually achieved by simply leaving those symbols "undefined" when linking. When using the Xcode development suite for compilation, linker flag `-undefined dynamic_lookup` must be set to disable the default sanity check for complete symbol availability.
