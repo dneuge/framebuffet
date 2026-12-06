@@ -7,6 +7,8 @@
 // FIXME: get emacs/FlyCheck using the include dir and reference properly
 #include "../../lib/_build/cJSON.h"
 
+#include "_framebuffet_buildinfo.h"
+
 #include "framebuffet.h"
 
 // redefine log macros to use the framework-internal log function
@@ -117,6 +119,39 @@ static char* copy_string_format_safe(char *s) {
     }
 
     return out;
+}
+
+static bool copy_string_unless_blank(char **dst, char *src) {
+    if (!dst) {
+        return false;
+    }
+
+    if (*dst) {
+        // destination should never be overwritten to prevent memleaks, deny overwriting it
+        return false;
+    }
+
+    if (!src) {
+        // NULL is effectively blank, blank strings are supposed to be NULL anyway
+        return true;
+    }
+
+    for (char *pos=src;; pos++) {
+        char ch = *pos;
+        if (ch == 0) {
+            // end of string before we encountered a non-blank character => output should remain NULL
+            return true;
+        }
+
+        // stop on first non-blank character
+        if (ch != ' ') {
+            break;
+        }
+    }
+
+    // if we got here, src contains at least one non-blank character
+    *dst = copy_string(src);
+    return *dst != NULL;
 }
 
 __attribute__((__format__ (__printf__, 3, 0)))
@@ -787,40 +822,28 @@ static fberror_t copy_module_info(framebuffet_t *framebuffet, fbsource_module_in
         goto error;
     }
 
-    if (src->implementation_id) {
-        out->implementation_id = copy_string(src->implementation_id);
-        if (!out->implementation_id) {
-            FBLOG_WARN("copy_module_info failed to copy module implementation ID");
-            out_err = FBERROR_MEMORY_ALLOCATION;
-            goto error;
-        }
+    if (!copy_string_unless_blank(&out->implementation_id, src->implementation_id)) {
+        FBLOG_WARN("copy_module_info failed to copy module implementation ID");
+        out_err = FBERROR_MEMORY_ALLOCATION;
+        goto error;
     }
 
-    if (src->version) {
-        out->version = copy_string(src->version);
-        if (!out->version) {
-            FBLOG_WARN("copy_module_info failed to copy module version");
-            out_err = FBERROR_MEMORY_ALLOCATION;
-            goto error;
-        }
+    if (!copy_string_unless_blank(&out->version, src->version)) {
+        FBLOG_WARN("copy_module_info failed to copy module version");
+        out_err = FBERROR_MEMORY_ALLOCATION;
+        goto error;
     }
 
-    if (src->distro) {
-        out->distro = copy_string(src->distro);
-        if (!out->distro) {
-            FBLOG_WARN("copy_module_info failed to copy module distro");
-            out_err = FBERROR_MEMORY_ALLOCATION;
-            goto error;
-        }
+    if (!copy_string_unless_blank(&out->distro, src->distro)) {
+        FBLOG_WARN("copy_module_info failed to copy module distro");
+        out_err = FBERROR_MEMORY_ALLOCATION;
+        goto error;
     }
 
-    if (src->build_info) {
-        out->build_info = copy_string(src->build_info);
-        if (!out->build_info) {
-            FBLOG_WARN("copy_module_info failed to copy module build info");
-            out_err = FBERROR_MEMORY_ALLOCATION;
-            goto error;
-        }
+    if (!copy_string_unless_blank(&out->build_info, src->build_info)) {
+        FBLOG_WARN("copy_module_info failed to copy module build info");
+        out_err = FBERROR_MEMORY_ALLOCATION;
+        goto error;
     }
 
     goto end;
@@ -2120,4 +2143,108 @@ fberror_t framebuffet_configure_from_actions_json_file(framebuffet_t* framebuffe
     free(json);
 
     return err;
+}
+
+framebuffet_info_t* framebuffet_copy_info(framebuffet_t *framebuffet) {
+    fberror_t err = FBERROR_NONE;
+
+    if (!framebuffet) {
+        return NULL;
+    }
+
+    if (framebuffet->destruction_pending) {
+        return NULL;
+    }
+
+    if (mtx_lock(&framebuffet->mutex) != thrd_success) {
+        FBLOG_WARN("framebuffet_copy_info: failed to lock mutex");
+        return NULL;
+    }
+
+    framebuffet_info_t *out = zmalloc(sizeof(framebuffet_info_t));
+    if (!out) {
+        FBLOG_WARN("framebuffet_copy_info: failed to allocate memory for framebuffet_info_t");
+        goto error;
+    }
+
+    if (framebuffet->destruction_pending) {
+        FBLOG_WARN("framebuffet_copy_info: destruction pending; aborting");
+        goto error;
+    }
+
+    bool success = copy_string_unless_blank(&out->framework.version, FRAMEBUFFET_VERSION)
+                && copy_string_unless_blank(&out->framework.distro, FRAMEBUFFET_DISTRO)
+                && copy_string_unless_blank(&out->framework.build_id, FRAMEBUFFET_BUILD_ID)
+                && copy_string_unless_blank(&out->framework.build_ref, FRAMEBUFFET_BUILD_REF)
+                && copy_string_unless_blank(&out->framework.build_target, FRAMEBUFFET_BUILD_TARGET)
+                && copy_string_unless_blank(&out->framework.build_time, FRAMEBUFFET_BUILD_TIME);
+    if (!success) {
+        FBLOG_WARN("framebuffet_copy_info: failed to copy framework information");
+        goto error;
+    }
+
+    fbsource_module_info_linked_t **dst_next = &out->modules;
+    for (fbcollections_map_entry_t *entry = framebuffet->modules; entry; entry = entry->_next) {
+        if (!entry->key || !entry->value) {
+            continue;
+        }
+
+        fbsource_module_info_linked_t *copy_block = zmalloc(sizeof(fbsource_module_info_linked_t));
+        if (!copy_block) {
+            FBLOG_WARN("framebuffet_copy_info: failed to allocate module info block");
+            success = false;
+            break;
+        }
+
+        fbsource_module_registration_t *reg = entry->value;
+        err = copy_module_info(framebuffet, &copy_block->info, &reg->info);
+        if (err != FBERROR_NONE) {
+            FBLOG_WARN("framebuffet_copy_info: failed to copy module info for %s: %d", reg->info.name, err);
+            success = false;
+            free(copy_block);
+            break;
+        }
+
+        *dst_next = copy_block;
+        dst_next = &copy_block->next;
+    }
+    if (!success) {
+        goto error;
+    }
+
+    mtx_unlock(&framebuffet->mutex);
+
+    return out;
+
+error:
+    mtx_unlock(&framebuffet->mutex);
+    framebuffet_destroy_info(out);
+    return NULL;
+}
+
+void framebuffet_destroy_info(framebuffet_info_t *info) {
+    if (!info) {
+        return;
+    }
+
+    free_if_set(&info->framework.version);
+    free_if_set(&info->framework.distro);
+    free_if_set(&info->framework.build_id);
+    free_if_set(&info->framework.build_ref);
+    free_if_set(&info->framework.build_target);
+    free_if_set(&info->framework.build_time);
+
+    fbsource_module_info_linked_t *module_info = info->modules;
+    while (module_info) {
+        fbsource_module_info_linked_t *next = module_info->next;
+        module_info->next = NULL;
+
+        free_module_info_contents(&module_info->info);
+
+        free(module_info);
+
+        module_info = next;
+    }
+
+    free(info);
 }

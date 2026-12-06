@@ -134,6 +134,36 @@ static inline uint8_t max3b(const uint8_t a, const uint8_t b, const uint8_t c) {
     return max2b(max2b(a, b), c);
 }
 
+static void dump_framebuffet_info(framebuffet_t *framebuffet) {
+    framebuffet_info_t *info = framebuffet_copy_info(framebuffet);
+    if (!info) {
+        printf("failed to copy Frame Buffet info\n");
+        return;
+    }
+
+    printf("\n");
+    printf("=== Framework\n");
+    printf("Version:      %s\n", info->framework.version);
+    printf("Distro:       %s\n", info->framework.distro);
+    printf("Build ID:     %s\n", info->framework.build_id);
+    printf("Build ref:    %s\n", info->framework.build_ref);
+    printf("Build target: %s\n", info->framework.build_target);
+    printf("Build time:   %s\n", info->framework.build_time);
+
+    for (fbsource_module_info_linked_t *module = info->modules; module; module = module->next) {
+        printf("\n");
+        printf("=== Module: %s\n", module->info.name);
+        printf("Impl. ID:     %s\n", module->info.implementation_id);
+        printf("Version:      %s\n", module->info.version);
+        printf("Distro:       %s\n", module->info.distro);
+        printf("License:      %s\n", module->info.license);
+        printf("Build Info:   %s\n", module->info.build_info);
+    }
+    printf("\n");
+
+    framebuffet_destroy_info(info);
+}
+
 int main(int argc, char *argv[]) {
     int res;
 
@@ -166,6 +196,8 @@ int main(int argc, char *argv[]) {
             return 1;
         }
     }
+
+    dump_framebuffet_info(framebuffet);
 
     res = framebuffet_configure_from_actions_json_file(framebuffet, config_path);
     if (res != FBERROR_NONE) {

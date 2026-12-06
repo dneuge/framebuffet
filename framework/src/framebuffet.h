@@ -329,17 +329,17 @@ typedef struct {
 
 
 typedef struct {
-    /// used for references, must be unique within framework instance
+    /// used for references, must be unique within framework instance; never NULL
     char *name;
-    /// indicates the license for this module; purely informational at the moment
+    /// indicates the license for this module; purely informational at the moment, never NULL
     char *license;
-    /// globally unique implementation ID (recommended: reverse web domain); purely informational, not used as reference
+    /// globally unique implementation ID (recommended: reverse web domain); purely informational, not used as reference, optional, may be NULL
     char *implementation_id;
-    /// module version; purely informational
+    /// module version; purely informational, optional, may be NULL
     char *version;
-    /// who built the module; purely informational
+    /// who built the module; purely informational, optional, may be NULL
     char *distro;
-    /// module build identification string; purely informational
+    /// module build identification string; purely informational, optional, may be NULL
     char *build_info;
 } fbsource_module_info_t;
 
@@ -350,6 +350,32 @@ typedef struct {
 } fbsource_module_descriptor_t;
 
 typedef fbsource_module_t (*fbsource_init_f)(void);
+
+typedef struct {
+    char *version;
+    char *distro;
+    char *build_id;
+    char *build_ref;
+    char *build_target;
+    char *build_time;
+} framebuffet_framework_info_t;
+
+typedef struct fbsource_module_info_linked_s fbsource_module_info_linked_t;
+typedef struct fbsource_module_info_linked_s {
+    /// information about one module currently registered to this instance
+    fbsource_module_info_t info;
+
+    /// pointer to next record; NULL if end of list
+    fbsource_module_info_linked_t *next;
+} fbsource_module_info_linked_t;
+
+typedef struct {
+    /// information about the Frame Buffet framework instance
+    framebuffet_framework_info_t framework;
+
+    /// a linked list of all currently registered modules; pointer to the first item, NULL if none are registered
+    fbsource_module_info_linked_t *modules;
+} framebuffet_info_t;
 
 #define FBSOURCE_MODULE_DESCRIPTOR(descriptorid, modulename, modulelicense, moduleops, implementationid, moduleversion, moduledistro, modulebuildinfo) ; \
     static const char _fbsource_module_name__##descriptorid[]=modulename;     \
@@ -481,6 +507,9 @@ char* framebuffet_get_source_name_reference(void *instance_ref); // does not ret
 framebuffet_t* framebuffet_init();
 fberror_t framebuffet_destroy(framebuffet_t *framebuffet, int *num_sources_destroyed);
 fberror_t framebuffet_destroy_retrying(framebuffet_t *framebuffet, int *num_sources_destroyed, int maximum_attempts, long millis_between_attempts, uint8_t *module_destructor_failed);
+
+framebuffet_info_t* framebuffet_copy_info(framebuffet_t *framebuffet);
+void framebuffet_destroy_info(framebuffet_info_t *info);
 
 void framebuffet_provide_log_receiver(framebuffet_t *framebuffet, fblog_receiver_f log_receiver);
 fberror_t framebuffet_set_minimum_log_level(framebuffet_t *framebuffet, fblog_level_t level);
