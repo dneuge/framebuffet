@@ -395,10 +395,7 @@ typedef fbsource_module_t (*fbsource_init_f)(void);
 
 typedef struct {
     // all fields are copies
-
-    /// references to all module functions
-    fbsource_module_t *ops;
-
+    fbsource_module_t ops;
     fbsource_module_info_t info;
 } fbsource_module_registration_t;
 

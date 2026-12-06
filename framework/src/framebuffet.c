@@ -459,9 +459,6 @@ fberror_t framebuffet_destroy(framebuffet_t *framebuffet, int *num_sources_destr
                 free_module_info_contents(&registration->info);
                 entry->key = NULL; // module name doubled as key
 
-                if (registration->ops) {
-                    free(registration->ops);
-                }
                 free(registration);
                 
                 entry->value = NULL;
@@ -851,16 +848,7 @@ static fberror_t apply_module_descriptor(framebuffet_t *framebuffet, fbsource_mo
         return err;
     }
 
-    fbsource_module_t *ops = malloc(sizeof(fbsource_module_t));
-    if (ops == NULL) {
-        FBLOG_WARN("failed to copy module operations structure");
-        free_module_info_contents(&registration->info);
-        return FBERROR_MEMORY_ALLOCATION;
-    }
-
-    memcpy(ops, &module_descriptor->ops, sizeof(fbsource_module_t));
-
-    registration->ops = ops;
+    registration->ops = module_descriptor->ops;
 
     return FBERROR_NONE;
 }
@@ -1192,7 +1180,7 @@ fberror_t framebuffet_create_source_instance(framebuffet_t* framebuffet, fbsourc
     // instantiate fbsource
     FBLOG_DEBUG("calling constructor for \"%s\", instance name \"%s\"", module_name, instance_name);
     void *data = NULL;
-    fberror_t err = registration->ops->_create(framebuffet, (void*) instance, &data);
+    fberror_t err = registration->ops._create(framebuffet, (void*) instance, &data);
     FBLOG_TRACE("constructor call for \"%s\", instance name \"%s\" finished with %d, %p", module_name, instance_name, err, data);
     if (err != FBERROR_NONE) {
         mtx_unlock(&framebuffet->mutex);
@@ -1210,7 +1198,7 @@ fberror_t framebuffet_create_source_instance(framebuffet_t* framebuffet, fbsourc
     if (fbcollections_map_put(framebuffet->sources, &existing_source_entry, key, strlen(key)+1, instance, sizeof(fbsource_module_instance_entry_t)) < 0) {
         mtx_unlock(&framebuffet->mutex);
         FBLOG_WARN("source \"%s\" failed to register", instance_name);
-        err = registration->ops->_destroy(data);
+        err = registration->ops._destroy(data);
         data = NULL;
         if (err != FBERROR_NONE) {
             FBLOG_ERROR("source \"%s\" failed deconstruction with %d", instance_name, err);
@@ -1342,7 +1330,7 @@ static fberror_t framebuffet_destroy_source_instance_internal(framebuffet_t *fra
 
     // destroy the module
     FBLOG_DEBUG("call to module \"%s\" to destroy source instance \"%s\"", source_instance->module->info.name, source_instance->instance_name);
-    fberror_t err = source_instance->module->ops->_destroy(source_instance->data);
+    fberror_t err = source_instance->module->ops._destroy(source_instance->data);
     if (err != FBERROR_NONE) {
         FBLOG_ERROR("module \"%s\" failed to destroy source instance \"%s\" (error: %d); further behaviour is unspecified - framework keeps module instance record alive as a planned memory leak but whatever might be left running may still crash the application at some point", source_instance->module->info.name, source_instance->instance_name, err);
         out_error = FBERROR_MODULE_DESTRUCTOR_FAILED;
@@ -1593,27 +1581,27 @@ fbsource_module_instance_entry_t* framebuffet_get_source_instance(framebuffet_t*
 }
 
 fberror_t framebuffet_configure_source_instance(fbsource_module_instance_entry_t* source_instance, fbcollections_map_entry_t *config) {
-    return source_instance->module->ops->configure_module(source_instance->data, config);
+    return source_instance->module->ops.configure_module(source_instance->data, config);
 }
 
 fberror_t framebuffet_get_source_configuration(fbsource_module_instance_entry_t* source_instance, fbcollections_map_entry_t **config) {
-    return source_instance->module->ops->get_module_configuration(source_instance->data, config);
+    return source_instance->module->ops.get_module_configuration(source_instance->data, config);
 }
 
 int framebuffet_get_num_buffers(fbsource_module_instance_entry_t* source_instance) {
-    return source_instance->module->ops->get_num_buffers(source_instance->data);
+    return source_instance->module->ops.get_num_buffers(source_instance->data);
 }
 
 fberror_t framebuffet_get_buffer_configuration(fbsource_module_instance_entry_t *source_instance, int buffer_id, fbsource_buffer_config_t *buffer_config) {
-    return source_instance->module->ops->get_buffer_configuration(source_instance->data, buffer_id, buffer_config);
+    return source_instance->module->ops.get_buffer_configuration(source_instance->data, buffer_id, buffer_config);
 }
 
 fberror_t framebuffet_copy_latest_frame(fbsource_module_instance_entry_t* source_instance, void *destination, unsigned long buffer_size, int buffer_id, fbsource_token_t *token) {
-    return source_instance->module->ops->copy_latest_frame(source_instance->data, destination, buffer_size, buffer_id, token);
+    return source_instance->module->ops.copy_latest_frame(source_instance->data, destination, buffer_size, buffer_id, token);
 }
 
 bool framebuffet_has_update(fbsource_module_instance_entry_t* source_instance, int buffer_id, fbsource_token_t last_token) {
-    return source_instance->module->ops->has_update(source_instance->data, buffer_id, last_token);
+    return source_instance->module->ops.has_update(source_instance->data, buffer_id, last_token);
 }
 
 static const struct timespec wait_indefinitely = {
