@@ -888,7 +888,7 @@ fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_modul
     }
 
     if (!module_descriptor) {
-        FBLOG_WARN("apply_module_descriptor: module_descriptor must not be NULL");
+        FBLOG_WARN("framebuffet_register_module: module_descriptor must not be NULL");
         return FBERROR_UNSPECIFIC;
     }
 
