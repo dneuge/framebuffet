@@ -879,6 +879,10 @@ fberror_t framebuffet_load_module(framebuffet_t* framebuffet, char *file_path) {
 }
 
 fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_module_descriptor_t *module_descriptor) {
+    fberror_t out_err = FBERROR_NONE;
+    bool mutex_locked = false;
+    fbsource_module_registration_t *registration = NULL;
+
     if (!framebuffet) {
         return FBERROR_UNSPECIFIC;
     }
@@ -897,6 +901,7 @@ fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_modul
         FBLOG_WARN("failed to lock framework mutex for module registration");
         return FBERROR_UNSPECIFIC;
     }
+    mutex_locked = true;
     
     if (framebuffet->destruction_pending) {
         FBLOG_WARN("unable to register new modules, framework is pending for destruction (late check)");
@@ -904,32 +909,53 @@ fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_modul
         return FBERROR_DESTRUCTION_PENDING;
     }
     
-    fbsource_module_registration_t *registration = zmalloc(sizeof(fbsource_module_registration_t));
+    registration = zmalloc(sizeof(fbsource_module_registration_t));
     if (registration == NULL) {
-        mtx_unlock(&framebuffet->mutex);
-        return FBERROR_MEMORY_ALLOCATION;
+        out_err = FBERROR_MEMORY_ALLOCATION;
+        goto error;
     }
 
     fberror_t err = apply_module_descriptor(framebuffet, module_descriptor, registration);
     if (err != FBERROR_NONE) {
-        mtx_unlock(&framebuffet->mutex);
-        return err;
+        out_err = err;
+        goto error;
     }
 
     int name_size = strlen(registration->info.name) + 1;
     fbcollections_map_entry_t *existing = fbcollections_map_find_key(framebuffet->modules, registration->info.name, name_size);
     if (existing != NULL) {
-        mtx_unlock(&framebuffet->mutex);
-        return FBERROR_UNSPECIFIC;
+        goto error;
     }
   
-    fbcollections_map_put(framebuffet->modules, &existing, registration->info.name, name_size, registration, sizeof(fbsource_module_registration_t));
+    int res = fbcollections_map_put(framebuffet->modules, &existing, registration->info.name, name_size, registration, sizeof(fbsource_module_registration_t));
+    if (res != 0) {
+        goto error;
+    }
     
     mtx_unlock(&framebuffet->mutex);
+    mutex_locked = false;
 
     FBLOG_INFO("registered source module \"%s\" (license: %s)", registration->info.name, registration->info.license);
 
     return FBERROR_NONE;
+
+error:
+    if (out_err == FBERROR_NONE) {
+        out_err = FBERROR_UNSPECIFIC;
+    }
+
+    if (registration) {
+        free_module_info_contents(&registration->info);
+        free(registration);
+        registration = NULL;
+    }
+
+    if (mutex_locked) {
+        mtx_unlock(&framebuffet->mutex);
+        mutex_locked = false;
+    }
+
+    return out_err;
 }
 
 fberror_t framebuffet_set_configuration(framebuffet_t *framebuffet, char *config_name, fbcollections_map_entry_t *config) {
