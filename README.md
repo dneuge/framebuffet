@@ -98,7 +98,7 @@ Each source module should use the `FBSOURCE_MODULE_DESCRIPTOR` macro to register
 Dynamic loading works looks up the well-known string and registers the looked-up descriptor symbol to the framework. To link a module statically, the host just needs to be statically linked to the source module and do the same registration using a static reference at compile time:
 
 ```c
-fberror_t res = framebuffet_register_module(framebuffet, _fbsource_module_descriptor__dummy);
+fberror_t res = framebuffet_register_module(framebuffet, &_fbsource_module_descriptor__dummy);
 if (res != FBERROR_NONE) {
     // some error handling
     return false;

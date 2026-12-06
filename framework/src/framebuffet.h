@@ -494,7 +494,7 @@ fberror_t framebuffet_load_module(framebuffet_t *framebuffet, char *file_path);
 fberror_t framebuffet_configure_from_actions_json(framebuffet_t* framebuffet, char *json_string);
 fberror_t framebuffet_configure_from_actions_json_file(framebuffet_t* framebuffet, char *file_path);
 
-fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_module_descriptor_t module_descriptor);
+fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_module_descriptor_t *module_descriptor);
 
 fberror_t framebuffet_set_configuration(framebuffet_t *framebuffet, char *config_name, fbcollections_map_entry_t *config);
 fberror_t framebuffet_get_configuration(framebuffet_t *framebuffet, char *config_name, fbcollections_map_entry_t **config);

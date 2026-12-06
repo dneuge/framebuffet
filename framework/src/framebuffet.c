@@ -839,13 +839,13 @@ end:
     return out_err;
 }
 
-static fberror_t apply_module_descriptor(framebuffet_t *framebuffet, fbsource_module_descriptor_t module_descriptor, fbsource_module_registration_t *registration) {
-    if (module_descriptor.api_version != FRAMEBUFFET_MODULE_API_VERSION) {
-        FBLOG_WARN("module has been compiled with an incompatible API version %d", module_descriptor.api_version);
+static fberror_t apply_module_descriptor(framebuffet_t *framebuffet, fbsource_module_descriptor_t *module_descriptor, fbsource_module_registration_t *registration) {
+    if (module_descriptor->api_version != FRAMEBUFFET_MODULE_API_VERSION) {
+        FBLOG_WARN("module has been compiled with an incompatible API version %d", module_descriptor->api_version);
         return FBERROR_UNSPECIFIC;
     }
 
-    fberror_t err = copy_module_info(framebuffet, &registration->info, &module_descriptor.info);
+    fberror_t err = copy_module_info(framebuffet, &registration->info, &module_descriptor->info);
     if (err != FBERROR_NONE) {
         FBLOG_WARN("failed to apply module descriptor: %d", err);
         return err;
@@ -858,7 +858,7 @@ static fberror_t apply_module_descriptor(framebuffet_t *framebuffet, fbsource_mo
         return FBERROR_MEMORY_ALLOCATION;
     }
 
-    memcpy(ops, &module_descriptor.ops, sizeof(fbsource_module_t));
+    memcpy(ops, &module_descriptor->ops, sizeof(fbsource_module_t));
 
     registration->ops = ops;
 
@@ -875,10 +875,19 @@ fberror_t framebuffet_load_module(framebuffet_t* framebuffet, char *file_path) {
         return err;
     }
 
-    return framebuffet_register_module(framebuffet, *module_descriptor);
+    return framebuffet_register_module(framebuffet, module_descriptor);
 }
 
-fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_module_descriptor_t module_descriptor) {
+fberror_t framebuffet_register_module(framebuffet_t *framebuffet, fbsource_module_descriptor_t *module_descriptor) {
+    if (!framebuffet) {
+        return FBERROR_UNSPECIFIC;
+    }
+
+    if (!module_descriptor) {
+        FBLOG_WARN("apply_module_descriptor: module_descriptor must not be NULL");
+        return FBERROR_UNSPECIFIC;
+    }
+
     if (framebuffet->destruction_pending) {
         FBLOG_WARN("unable to register new modules, framework is pending for destruction (early check)");
         return FBERROR_DESTRUCTION_PENDING;
