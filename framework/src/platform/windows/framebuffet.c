@@ -39,7 +39,7 @@ static fberror_t load_module(framebuffet_t *framebuffet, fbsource_module_descrip
     }
 
     *module_descriptor = (fbsource_module_descriptor_t*) GetProcAddress(lib, module_descriptor_symbol);
-    if (!module_descriptor) {
+    if (!*module_descriptor) {
         FBLOG_WARN("failed to get module descriptor %s from %s", module_descriptor_symbol, file_path);
         return FBERROR_UNSPECIFIC;
     }
